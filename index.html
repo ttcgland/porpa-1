@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>台東縣地政測量小幫手</title>
+    <style>
+        :root {
+            /* 鮮豔色彩與高對比色票 */
+            --primary-color: #FF5722;   /* 亮橘色 */
+            --secondary-color: #2196F3; /* 亮藍色 */
+            --success-color: #4CAF50;   /* 亮綠色 */
+            --warning-color: #FFC107;   /* 亮黃色 */
+            --purple-color: #9C27B0;    /* 亮紫色 */
+            --bg-color: #E3F2FD;        /* 淺藍背景 */
+            --text-color: #333333;      /* 深灰字體 */
+            --text-light: #FFFFFF;      /* 白色字體 */
+            --btn-shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent; /* 移除點擊閃爍 */
+            user-select: none; /* 防止反白文字 */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden; /* 隱藏捲動條，為了滑動效果 */
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* 導覽列 (回上一頁、回首頁) */
+        #nav-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            background-color: #ffffff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            z-index: 100;
+            transform: translateY(-100%); /* 預設隱藏，用動畫滑出 */
+            transition: transform 0.4s ease-out;
+        }
+
+        #nav-bar.visible {
+            transform: translateY(0);
+        }
+
+        .nav-btn {
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 15px 40px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            color: var(--text-light);
+            background-color: #607D8B;
+            box-shadow: 0 8px 0px #455A64;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .nav-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 0px 0px #455A64;
+        }
+        
+        .nav-btn.home-btn {
+            background-color: var(--purple-color);
+            box-shadow: 0 8px 0px #7B1FA2;
+        }
+        
+        .nav-btn.home-btn:active {
+            box-shadow: 0 0px 0px #7B1FA2;
+        }
+
+        /* 畫面容器與轉場設定 */
+        #app {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding-top: 120px; /* 留出導覽列空間 */
+            padding-bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color);
+            transition: transform 0.4s ease-in-out;
+            visibility: hidden;
+            overflow-y: auto;
+        }
+
+        /* 首頁不需 padding top */
+        #screen-home {
+            padding-top: 0;
+        }
+
+        /* 轉場狀態 */
+        .screen.active {
+            transform: translateX(0);
+            visibility: visible;
+            z-index: 10;
+        }
+        .screen.slide-right {
+            transform: translateX(100%);
+            visibility: visible;
+            z-index: 5;
+        }
+        .screen.slide-left {
+            transform: translateX(-100%);
+            visibility: visible;
+            z-index: 5;
+        }
+
+        /* 標題與文字 */
+        h1 {
+            font-size: 5rem;
+            color: var(--secondary-color);
+            text-shadow: 3px 3px 0px #fff, 6px 6px 0px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        /* 主按鈕樣式 */
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 40px;
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .btn-column {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            width: 90%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .huge-btn {
+            font-size: 3.5rem;
+            font-weight: 900;
+            padding: 50px 20px;
+            border-radius: 30px;
+            border: 8px solid #fff;
+            cursor: pointer;
+            color: var(--text-light);
+            text-align: center;
+            word-wrap: break-word;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        /* 立體按鈕顏色種類 */
+        .btn-orange {
+            background-color: var(--primary-color);
+            box-shadow: 0 15px 0px #E64A19, 0 20px 20px rgba(0,0,0,0.3);
+        }
+        .btn-orange:active {
+            transform: translateY(15px);
+            box-shadow: 0 0px 0px #E64A19, 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        .btn-blue {
+            background-color: var(--secondary-color);
+            box-shadow: 0 15px 0px #1976D2, 0 20px 20px rgba(0,0,0,0.3);
+        }
+        .btn-blue:active {
+            transform: translateY(15px);
+            box-shadow: 0 0px 0px #1976D2, 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        .btn-green {
+            background-color: var(--success-color);
+            box-shadow: 0 15px 0px #388E3C, 0 20px 20px rgba(0,0,0,0.3);
+        }
+        .btn-green:active {
+            transform: translateY(15px);
+            box-shadow: 0 0px 0px #388E3C, 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        /* 首頁特定樣式 */
+        .home-image-container {
+            width: 60%;
+            max-width: 600px;
+            height: auto;
+            margin-bottom: 40px;
+            border-radius: 40px;
+            border: 10px solid white;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+            background-color: #fff;
+        }
+        
+        .home-image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* 內容顯示卡片 */
+        .content-card {
+            background-color: #fff;
+            width: 90%;
+            max-width: 1200px;
+            border-radius: 40px;
+            padding: 60px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            font-size: 2.5rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            border: 8px solid var(--secondary-color);
+        }
+
+        .content-title {
+            color: var(--primary-color);
+            font-weight: 900;
+            border-bottom: 5px dashed #ccc;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            font-size: 3.5rem;
+        }
+
+        .content-row {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-label {
+            color: var(--secondary-color);
+            font-weight: bold;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .content-text {
+            color: var(--text-color);
+            font-size: 2.8rem;
+            font-weight: bold;
+        }
+        
+        /* 響應式調整 */
+        @media (max-width: 768px) {
+            h1 { font-size: 3.5rem; }
+            h2 { font-size: 3rem; }
+            .huge-btn { font-size: 2.5rem; padding: 30px 10px; border-width: 5px; box-shadow: 0 10px 0px #E64A19, 0 15px 15px rgba(0,0,0,0.3); }
+            .huge-btn:active { transform: translateY(10px); box-shadow: 0 0px 0px #E64A19, 0 5px 10px rgba(0,0,0,0.3); }
+            .btn-grid { grid-template-columns: 1fr; gap: 20px; }
+            .content-card { padding: 30px; border-width: 5px; }
+            .content-text, .content-label { font-size: 2rem; }
+            .nav-btn { font-size: 1.5rem; padding: 10px 20px; }
+            #nav-bar { height: 80px; }
+            .screen { padding-top: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部導覽列 (全域) -->
+    <header id="nav-bar">
+        <button class="nav-btn play-sound" onclick="goBack()">◄ 回上一頁</button>
+        <button class="nav-btn home-btn play-sound" onclick="goHome()">回首頁 ⌂</button>
+    </header>
+
+    <div id="app">
+        <!-- 1. 首頁 -->
+        <div id="screen-home" class="screen active">
+            <div class="home-image-container">
+                <!-- 若同層級有圖片會自動載入，否則顯示替代文字框 -->
+                <img src="01-Q版圖.png" alt="台東縣地政吉祥物" onerror="this.outerHTML='<div style=\'padding: 100px; text-align: center; color: #ccc; font-size: 3rem;\'>[圖片: 01-Q版圖.png]<br>請確保圖片與本檔案放在同一個資料夾</div>'">
+            </div>
+            <h1>台東縣地政測量小幫手</h1>
+            <div style="width: 80%; max-width: 600px;">
+                <button class="huge-btn btn-orange play-sound" style="width: 100%; border-radius: 50px; font-size: 4rem;" onclick="navigate('screen-main')">開 啟</button>
+            </div>
+        </div>
+
+        <!-- 2. 主選單 -->
+        <div id="screen-main" class="screen slide-right">
+            <h2>請選擇您需要的服務</h2>
+            <div class="btn-grid">
+                <button class="huge-btn btn-blue play-sound" onclick="navigate('screen-offices')">地所資訊</button>
+                <button class="huge-btn btn-green play-sound" onclick="navigate('screen-service-type')">測量服務</button>
+            </div>
+        </div>
+
+        <!-- 3. 地所資訊選單 -->
+        <div id="screen-offices" class="screen slide-right">
+            <h2>各地政事務所資訊</h2>
+            <div class="btn-grid" id="office-btn-container">
+                <!-- 由 JS 動態產生按鈕 -->
+            </div>
+        </div>
+
+        <!-- 4. 地所資訊詳細內容 -->
+        <div id="screen-office-detail" class="screen slide-right">
+            <div class="content-card">
+                <div class="content-title" id="office-title"></div>
+                <div class="content-row">
+                    <span class="content-label">【服務轄區】</span>
+                    <span class="content-text" id="office-area"></span>
+                </div>
+                <div class="content-row">
+                    <span class="content-label">【機關地址】</span>
+                    <span class="content-text" id="office-address"></span>
+                </div>
+                <div class="content-row">
+                    <span class="content-label">【聯絡電話】</span>
+                    <span class="content-text" id="office-phone"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. 測量服務：土地/建物選擇 -->
+        <div id="screen-service-type" class="screen slide-right">
+            <h2>請選擇測量類別</h2>
+            <div class="btn-grid">
+                <button class="huge-btn btn-orange play-sound" onclick="showServiceItems('土地')">土 地</button>
+                <button class="huge-btn btn-blue play-sound" onclick="showServiceItems('建物')">建 物</button>
+            </div>
+        </div>
+
+        <!-- 6. 測量服務項目列表 -->
+        <div id="screen-service-list" class="screen slide-right">
+            <h2 id="service-list-title">申請項目</h2>
+            <div class="btn-grid" id="service-btn-container" style="margin-bottom: 50px;">
+                <!-- 由 JS 動態產生按鈕 -->
+            </div>
+        </div>
+
+        <!-- 7. 應備文件/申請流程選擇 -->
+        <div id="screen-service-action" class="screen slide-right">
+            <h2 id="service-action-title"></h2>
+            <div class="btn-grid">
+                <button class="huge-btn btn-green play-sound" onclick="showServiceDetail('應備文件')">應備文件</button>
+                <button class="huge-btn btn-orange play-sound" onclick="showServiceDetail('申請流程')">申請流程</button>
+            </div>
+        </div>
+
+        <!-- 8. 服務詳細說明內容 -->
+        <div id="screen-service-detail" class="screen slide-right">
+            <div class="content-card">
+                <div class="content-title" id="detail-title"></div>
+                <div class="content-text" id="detail-content" style="white-space: pre-line; line-height: 2;">
+                    <!-- 內容動態插入 -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- 資料庫 (內建於JS，實現離線運作) --- */
+        const dataOffices = [
+            { name: "臺東地政事務所", area: "臺東市、卑南鄉、綠島鄉、蘭嶼鄉", address: "臺東縣臺東市中興路二段735號", phone: "089-229611" },
+            { name: "成功地政事務所", area: "長濱鄉、成功鎮、東河鄉", address: "臺東縣成功鎮公民路93號", phone: "089-851966、089-851936、089-852822" },
+            { name: "關山地政事務所", area: "關山鎮、海端鄉、池上鄉、鹿野鄉、延平鄉", address: "臺東縣關山鎮", phone: "089-813543" },
+            { name: "太麻里地政事務所", area: "太麻里鄉、金峰鄉、大武鄉、達仁鄉", address: "臺東縣太麻里鄉泰和村民權路56號", phone: "089-781814、089-781804" }
+        ];
+
+        const dataServices = {
+            "土地": [
+                { name: "鑑界", docs: "1. 土地複丈及標示變更登記申請書\n2. 委託書（非本人申請時）\n3. 身分證明文件\n4. 土地所有權狀影本\n5. 其他依案件需要之附件", process: "1. 備妥文件提出申請\n2. 地政事務所收件審查\n3. 安排外業測量\n4. 現場指界與施測\n5. 核發成果並辦理後續登記" },
+                { name: "再鑑界", docs: "1. 申請書\n2. 委託書（如有）\n3. 身分證明文件\n4. 土地權狀影本\n5. 相關地籍資料", process: "1. 提出申請\n2. 審核文件與原因\n3. 排定複丈\n4. 現場測量與確認界址\n5. 完成結果通知" },
+                { name: "他項權利位置測量", docs: "1. 申請書\n2. 委託書（如有）\n3. 身分證明文件\n4. 土地所有權狀或相關權利文件\n5. 相關登記謄本、圖資", process: "1. 送件申請\n2. 書面審查\n3. 安排外業測量\n4. 現場確認位置\n5. 製作成果圖並供後續登記使用" },
+                { name: "分割", docs: "1. 申請書\n2. 委託書（如有）\n3. 身分證明文件\n4. 土地所有權狀影本\n5. 其他分割所需文件", process: "1. 申請分割複丈\n2. 地政事務所審查\n3. 排定測量\n4. 現場施測與界址確認\n5. 辦理標示變更登記" },
+                { name: "合併", docs: "1. 申請書\n2. 委託書（如有）\n3. 身分證明文件\n4. 土地所有權狀影本", process: "1. 備妥文件送件\n2. 地政事務所書面審查\n3. 核對地籍圖資與面積\n4. 辦理標示變更登記" }
+            ],
+            "建物": [
+                { name: "建物第一次測量", docs: "1. 建物測量及標示變更登記申請書\n2. 使用執照正本及竣工圖\n3. 申請人身分證明文件", process: "1. 備妥文件提出申請\n2. 地所收件審查\n3. 現場測量勘查\n4. 繪製建物測量成果圖並核發" },
+                { name: "建物分割", docs: "1. 申請書\n2. 變更使用執照或相關主管機關證明文件\n3. 建物所有權狀\n4. 身分證明文件", process: "1. 提出申請\n2. 審查證明文件是否完備\n3. 現場勘查與測量\n4. 繪製分割後成果圖" },
+                { name: "建物合併", docs: "1. 申請書\n2. 建物所有權狀\n3. 身分證明文件", process: "1. 提出申請\n2. 書面審查建築物相連情形與法規限制\n3. 繪製合併後成果圖\n4. 辦理登記" },
+                { name: "建物基地號勘查", docs: "1. 申請書\n2. 建物所有權狀影本\n3. 身分證明文件", process: "1. 提出申請\n2. 書面審查資料\n3. 現場勘查確認坐落基地地號\n4. 核發勘查結果證明" }
+            ]
+        };
+
+        /* --- 全域狀態與瀏覽歷史 (History Stack) --- */
+        let historyStack = ['screen-home'];
+        
+        // 用來暫存選擇的狀態
+        let currentServiceType = ''; 
+        let currentServiceItemIndex = -1;
+
+        /* --- 動態生成內容初始化 --- */
+        function initData() {
+            // 產生「地所資訊」按鈕
+            const officeContainer = document.getElementById('office-btn-container');
+            const colors = ['btn-orange', 'btn-blue', 'btn-green', 'btn-orange'];
+            dataOffices.forEach((office, index) => {
+                const btn = document.createElement('button');
+                btn.className = `huge-btn ${colors[index % colors.length]} play-sound`;
+                btn.innerText = office.name;
+                btn.onclick = () => showOfficeDetail(index);
+                officeContainer.appendChild(btn);
+            });
+        }
+
+        /* --- 導覽與轉場控制 --- */
+        function navigate(targetScreenId) {
+            const currentScreenId = historyStack[historyStack.length - 1];
+            if (currentScreenId === targetScreenId) return;
+
+            const currentEl = document.getElementById(currentScreenId);
+            const targetEl = document.getElementById(targetScreenId);
+
+            // 準備目標畫面在右側
+            targetEl.className = 'screen slide-right';
+            
+            // 強制重繪 (Reflow) 以確保動畫觸發
+            void targetEl.offsetWidth; 
+
+            // 執行轉場
+            currentEl.className = 'screen slide-left';
+            targetEl.className = 'screen active';
+
+            // 更新歷史與導覽列
+            historyStack.push(targetScreenId);
+            updateNavBar();
+        }
+
+        function goBack() {
+            if (historyStack.length <= 1) return;
+
+            const currentScreenId = historyStack.pop();
+            const prevScreenId = historyStack[historyStack.length - 1];
+
+            const currentEl = document.getElementById(currentScreenId);
+            const prevEl = document.getElementById(prevScreenId);
+
+            // 準備前一個畫面在左側
+            prevEl.className = 'screen slide-left';
+            
+            // 強制重繪
+            void prevEl.offsetWidth;
+
+            // 執行轉場：現在的往右滑，前一個回到中間
+            currentEl.className = 'screen slide-right';
+            prevEl.className = 'screen active';
+
+            updateNavBar();
+        }
+
+        function goHome() {
+            if (historyStack.length <= 1) return;
+            const currentScreenId = historyStack[historyStack.length - 1];
+            if(currentScreenId === 'screen-home') return;
+
+            const currentEl = document.getElementById(currentScreenId);
+            const homeEl = document.getElementById('screen-home');
+
+            homeEl.className = 'screen slide-left';
+            void homeEl.offsetWidth;
+            currentEl.className = 'screen slide-right';
+            homeEl.className = 'screen active';
+
+            historyStack = ['screen-home'];
+            updateNavBar();
+        }
+
+        function updateNavBar() {
+            const navBar = document.getElementById('nav-bar');
+            if (historyStack.length > 1) {
+                navBar.classList.add('visible');
+            } else {
+                navBar.classList.remove('visible');
+            }
+        }
+
+        /* --- 業務邏輯與畫面更新 --- */
+
+        function showOfficeDetail(index) {
+            const office = dataOffices[index];
+            document.getElementById('office-title').innerText = office.name;
+            document.getElementById('office-area').innerText = office.area;
+            document.getElementById('office-address').innerText = office.address;
+            document.getElementById('office-phone').innerText = office.phone;
+            navigate('screen-office-detail');
+        }
+
+        function showServiceItems(type) {
+            currentServiceType = type;
+            document.getElementById('service-list-title').innerText = `【${type}】申請項目`;
+            
+            const container = document.getElementById('service-btn-container');
+            container.innerHTML = ''; // 清空舊內容
+            
+            const items = dataServices[type];
+            const colors = ['btn-blue', 'btn-green', 'btn-orange', 'btn-blue'];
+            
+            items.forEach((item, index) => {
+                const btn = document.createElement('button');
+                btn.className = `huge-btn ${colors[index % colors.length]} play-sound`;
+                btn.innerText = item.name;
+                btn.onclick = () => {
+                    currentServiceItemIndex = index;
+                    document.getElementById('service-action-title').innerText = `【${item.name}】`;
+                    navigate('screen-service-action');
+                };
+                container.appendChild(btn);
+            });
+
+            // 重新綁定音效事件到新生成的按鈕
+            bindSoundEvents();
+            navigate('screen-service-list');
+        }
+
+        function showServiceDetail(actionName) {
+            const item = dataServices[currentServiceType][currentServiceItemIndex];
+            document.getElementById('detail-title').innerText = `${item.name} - ${actionName}`;
+            
+            const contentText = actionName === '應備文件' ? item.docs : item.process;
+            document.getElementById('detail-content').innerText = contentText;
+            
+            navigate('screen-service-detail');
+        }
+
+        /* --- Web Audio API 音效產生器 (無需外部檔案) --- */
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function playClickSound() {
+            // 初始化 AudioContext (需在使用者互動後才能啟動)
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            // 創建振盪器 (發聲源)
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            // 設定為正弦波，產生圓潤的「啵」聲
+            oscillator.type = 'sine';
+            
+            // 頻率變化 (高到低)
+            const now = audioCtx.currentTime;
+            oscillator.frequency.setValueAtTime(800, now);
+            oscillator.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+
+            // 音量變化 (大到小，產生短促音效)
+            gainNode.gain.setValueAtTime(0.5, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+
+            // 連接與播放
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.start(now);
+            oscillator.stop(now + 0.1);
+        }
+
+        function bindSoundEvents() {
+            const btns = document.querySelectorAll('.play-sound');
+            btns.forEach(btn => {
+                // 移除舊的 event listener 防止重複觸發
+                btn.removeEventListener('pointerdown', playClickSound);
+                // pointerdown 在觸控與滑鼠上皆會優先觸發，反應最快
+                btn.addEventListener('pointerdown', playClickSound);
+            });
+        }
+
+        /* --- 初始化 --- */
+        window.onload = () => {
+            initData();
+            bindSoundEvents();
+        };
+
+    </script>
+</body>
+</html>
